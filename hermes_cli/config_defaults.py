@@ -1626,6 +1626,11 @@ DEFAULT_CONFIG: dict[str, Any] = {
         # Extra rules appended to the smart-approval guardian's SYSTEM prompt, e.g. "Always ESCALATE
         # commands touching /etc".
         "smart_policy": "",
+        # Token budget for the smart-approval guardian LLM call. Reasoning models emit chain-of-
+        # thought into reasoning_content before the verdict, which consumed the old hard-coded
+        # 16-token budget entirely (empty content -> "uncertain" -> manual prompt for every
+        # flagged command). 128 keeps non-reasoning models fast; sub-1/non-int values fall back.
+        "smart_max_tokens": 128,
         # After this many consecutive guardian DENYs in a session, the deny message escalates to a
         # hard-stop (report to user / ask for /approve). Approval resets; 0 off.
         "denial_breaker_threshold": 3,

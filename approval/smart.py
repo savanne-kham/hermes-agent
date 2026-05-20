@@ -151,6 +151,24 @@ def _get_smart_policy() -> str:
     return policy.strip() if isinstance(policy, str) else ""
 
 
+_SMART_APPROVE_DEFAULT_MAX_TOKENS = 128
+
+
+def _get_smart_max_tokens() -> int:
+    """Read ``approvals.smart_max_tokens`` (default 128) — the guardian LLM's output budget.
+
+    Reasoning models emit chain-of-thought into ``reasoning_content`` before the verdict,
+    which consumed the old hard-coded 16-token budget entirely (empty content -> "uncertain"
+    -> manual prompt for every flagged command). Sub-1 or non-integer values fall back to 128."""
+    try:
+        tokens = int(
+            _ctx._get_approval_config().get("smart_max_tokens", _SMART_APPROVE_DEFAULT_MAX_TOKENS)
+        )
+        return tokens if tokens >= 1 else _SMART_APPROVE_DEFAULT_MAX_TOKENS
+    except (ValueError, TypeError):
+        return _SMART_APPROVE_DEFAULT_MAX_TOKENS
+
+
 def _verdict_reasoning() -> dict | None:
     """Thinking off for the verdict, unless the operator set reasoning for the approval task
     (``auxiliary.approval.reasoning_effort`` or ``extra_body.reasoning``). A one-word verdict needs
@@ -199,7 +217,7 @@ def _smart_approve(command: str, description: str) -> str:
             "Respond with exactly one word: APPROVE, DENY, or ESCALATE"
         )
         response = call_llm(
-            task="approval", temperature=0, max_tokens=16, timeout=smart_timeout,
+            task="approval", temperature=0, max_tokens=_get_smart_max_tokens(), timeout=smart_timeout,
             messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
             reasoning_config=_verdict_reasoning(),
         )
