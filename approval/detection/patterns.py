@@ -1703,7 +1703,11 @@ def _is_verification_artifact_cleanup(command: str) -> bool:
     temp_dir = os.path.realpath(tempfile.gettempdir())
     basename = os.path.basename(operand)
     return (
-        operand == os.path.join(temp_dir, basename)
+        # macOS reaches the system temp dir through a symlink (/var -> /private/var),
+        # so the path ``tempfile`` hands out is never spelled canonically. Accept
+        # either spelling; the realpath check below still confines the deletion to
+        # the temp dir itself.
+        operand in {os.path.join(temp_dir, basename), os.path.join(tempfile.gettempdir(), basename)}
         and os.path.dirname(os.path.realpath(operand)) == temp_dir
         and re.fullmatch(r"hermes-(?:verify|ad-hoc)-[A-Za-z0-9_.-]+", basename) is not None
     )
